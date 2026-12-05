@@ -27,7 +27,31 @@ async function restore(){ if(!state.token) return; try { state.user=await api('/
 async function logout(revoke=true){ const token=state.refreshToken; if(revoke&&token&&state.token){ try{ await api('/auth/logout',{method:'POST',body:JSON.stringify({refresh_token:token})}); }catch{/* local cleanup still applies */} } localStorage.removeItem('hv-token'); localStorage.removeItem('hv-refresh'); state.token=null; state.refreshToken=null; state.user=null; clearInterval(state.playbackTimer); if(state.eventSource)state.eventSource.close(); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
 function showApp(){ $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#user-role').textContent=`${state.user.name || state.user.email} · ${state.user.role}`; connectEvents(); navigate(state.view); }
 
-function connectEvents(){ if(state.eventSource)state.eventSource.close(); const connection=$('#connection'); const es=new EventSource(`${API}/events/stream?token=${encodeURIComponent(state.token)}`); state.eventSource=es; es.onopen=()=>{connection.classList.remove('offline');connection.innerHTML='<span></span>Live event stream';}; es.onerror=()=>{connection.classList.add('offline');connection.innerHTML='<span></span>Reconnecting';}; es.addEventListener('operational',e=>{ const event=JSON.parse(e.data); if(state.view==='command') prependLiveEvent(event); }); }
+async function connectEvents(){
+  if(state.eventSource)state.eventSource.close();
+  const connection=$('#connection');
+  const controller=new AbortController();
+  state.eventSource={close:()=>controller.abort()};
+  try{
+    const response=await fetch(`${API}/events/stream`,{headers:{Authorization:`Bearer ${state.token}`},signal:controller.signal});
+    if(!response.ok) throw new Error(`Event stream failed: ${response.status}`);
+    connection.classList.remove('offline'); connection.innerHTML='<span></span>Live event stream';
+    const reader=response.body.getReader(); const decoder=new TextDecoder(); let buffer='';
+    while(true){
+      const {value,done}=await reader.read(); if(done)break; buffer+=decoder.decode(value,{stream:true});
+      const chunks=buffer.split('\n\n'); buffer=chunks.pop()||'';
+      for(const chunk of chunks){
+        const eventName=(chunk.match(/^event:\s*(.+)$/m)||[])[1];
+        const data=(chunk.match(/^data:\s*(.+)$/m)||[])[1];
+        if(eventName==='operational'&&data&&state.view==='command') prependLiveEvent(JSON.parse(data));
+      }
+    }
+  }catch(error){
+    if(error.name==='AbortError') return;
+    connection.classList.add('offline'); connection.innerHTML='<span></span>Reconnecting';
+    if(state.token) setTimeout(()=>connectEvents(),2000);
+  }
+}
 function prependLiveEvent(event){ const list=$('#live-events'); if(!list)return; const item=document.createElement('div'); item.className='event-item'; item.innerHTML=`<span class="event-line"></span><div><strong>${escapeHtml(event.type.replaceAll('_',' '))}</strong><p>${escapeHtml(event.entity_type)} ${escapeHtml(event.entity_id)}</p></div><time>now</time>`; list.prepend(item); }
 
 function digitalTwinSvg(data, layerOverrides={}){

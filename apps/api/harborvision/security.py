@@ -81,7 +81,9 @@ def request_token(request: Request) -> str | None:
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
         return header.split(" ", 1)[1]
-    return request.query_params.get("token")
+    # Access tokens must not travel in URLs: browser history, proxy logs and
+    # referrer headers can persist query strings long after a session ends.
+    return None
 
 
 def new_refresh_token() -> tuple[str, str]:

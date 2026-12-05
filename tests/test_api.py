@@ -25,6 +25,12 @@ def test_login_and_refresh_rotation(client):
     assert replay.status_code == 401
 
 
+def test_event_stream_rejects_access_tokens_in_query_strings(client):
+    session = login(client)
+    response = client.get(f"/api/v1/events/stream?token={session['access_token']}")
+    assert response.status_code == 401
+
+
 def test_dashboard_and_digital_twin_are_database_backed(client, director_headers):
     dashboard = client.get("/api/v1/dashboard", headers=director_headers)
     assert dashboard.status_code == 200

@@ -77,10 +77,8 @@ from .reports import (
 from .security import (
     create_access_token,
     current_user,
-    decode_token,
     new_refresh_token,
     refresh_token_hash,
-    request_token,
     require_roles,
     verify_password,
 )
@@ -1378,12 +1376,10 @@ def operational_events(
 
 
 @app.get(f"{settings.api_prefix}/events/stream", tags=["realtime"])
-async def event_stream(request: Request):
-    token = request_token(request)
-    if not token:
-        raise HTTPException(401, "Token required")
-    payload = decode_token(token)
-    org_id = int(payload["org"])
+async def event_stream(request: Request, user: User = Depends(current_user)):
+    # OAuth2PasswordBearer validates the Authorization header and current_user
+    # also checks that the account is still active. Do not accept URL tokens.
+    org_id = user.organization_id
 
     async def generator():
         last_id = 0
