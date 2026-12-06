@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-
 from harborvision.vision import _write_image
 
 

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from starlette.requests import Request
-
 from harborvision.security import hash_password, request_token, verify_password
+from starlette.requests import Request
 
 
 def test_password_hash_uses_salt_and_pbkdf2():
