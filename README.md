@@ -314,6 +314,17 @@ docs/                     Architecture, pipelines, audit, runbook, media, verifi
 
 Real application media is stored under [`docs/screenshots`](docs/screenshots/) and [`docs/demo`](docs/demo/). Capture scripts use the implemented web code and API responses. They do not add unimplemented UI elements in post-processing.
 
+### Fresh browser UI evidence
+
+The following evidence was captured on 14 December 2026 from the running local FastAPI application with Chromium at 1440×1000 and 390×844. The authenticated command center and digital-twin surfaces rendered without browser console errors or failed requests. A post-fix route sweep measured a 390px document width on all 17 navigation views at the mobile viewport; wide tables remain contained in their intended internal scrollers.
+
+| Surface | Desktop | Mobile |
+| --- | --- | --- |
+| Command center | [PNG](artifacts/ui-audit/command-center-desktop.png) | [PNG](artifacts/ui-audit/command-center-mobile.png) |
+| Digital twin and playback | [PNG](artifacts/ui-audit/digital-twin-desktop.png) | [PNG](artifacts/ui-audit/digital-twin-mobile.png) |
+
+No subjective UI/UX score is claimed here: the score remains **Unverified** pending a separate repeatable run under isolated database conditions. The visuals use the repository's synthetic NorthStar data and preserve the CPU-first, deterministic model boundary documented below.
+
 | App surface | Screenshot |
 | --- | --- |
 | Login page | <img src="docs/screenshots/login-page.png" alt="Login page" width="420"> |

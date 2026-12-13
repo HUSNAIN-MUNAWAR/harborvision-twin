@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#07131d" />
   <title>HarborVision Twin</title>
   <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/responsive-overrides.css" />
 </head>
 <body>
   <div id="login" class="login-shell">
@@ -17,8 +18,8 @@
         <p class="muted">Smart port and container-terminal intelligence, running locally.</p>
       </div>
       <form id="login-form">
-        <label>Email<input id="email" type="email" value="director@harborvision.local" required /></label>
-        <label>Password<input id="password" type="password" value="HarborVision!2026" required /></label>
+        <label>Email<input id="email" type="email" autocomplete="email" value="director@harborvision.local" required /></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" value="HarborVision!2026" required /></label>
         <button type="submit" class="primary">Enter operations console</button>
         <p id="login-error" class="error"></p>
       </form>
