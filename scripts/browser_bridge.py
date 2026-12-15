@@ -46,8 +46,10 @@ window.EventSource = HarborEventSource;
 def build_embedded_html() -> str:
     html = (ROOT / "apps" / "web" / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "apps" / "web" / "styles.css").read_text(encoding="utf-8")
+    responsive_css = (ROOT / "apps" / "web" / "responsive-overrides.css").read_text(encoding="utf-8")
     js = (ROOT / "apps" / "web" / "app.js").read_text(encoding="utf-8").replace("localStorage.", "window.__hvStorage.")
     html = html.replace('<link rel="stylesheet" href="/assets/styles.css" />', f"<style>{css}</style>")
+    html = html.replace('<link rel="stylesheet" href="/assets/responsive-overrides.css" />', f"<style>{responsive_css}</style>")
     html = html.replace('<script type="module" src="/assets/app.js"></script>', f"<script>{BRIDGE_JS}</script><script>{js}</script>")
     return html
 
