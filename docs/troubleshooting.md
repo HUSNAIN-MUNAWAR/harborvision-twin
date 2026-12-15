@@ -10,7 +10,7 @@ Run `make seed` to regenerate the video. Confirm `data/sample/restricted-zone-de
 
 ## Empty dashboard
 
-Run `PYTHONPATH=apps/api python -m harborvision.seed`. The application also seeds an empty database on startup.
+Run `PYTHONPATH=apps/api python -m harborvision.seed` before starting the API. API startup does not create the schema or seed demo data; the release sequence is `alembic upgrade head`, followed by the explicit seed command.
 
 ## Login fails
 
@@ -30,4 +30,4 @@ Run the video processor and confirm the path returned in the event. The static m
 
 ## Alembic reports existing tables
 
-The local seed intentionally creates schema directly for zero-step startup. For a clean migration exercise, use a new database file or PostgreSQL database, run `alembic upgrade head`, then seed.
+The local seed can create schema directly for a zero-step local demo. For a clean migration exercise, use a new database file or PostgreSQL database, run `alembic upgrade head`, then seed before starting the API.
