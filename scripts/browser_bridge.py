@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -9,6 +10,11 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL_API = os.environ.get("HARBORVISION_LOCAL_API", "http://127.0.0.1:8000")
+SSE_PATH = "/api/v1/events/stream"
+SSE_CONNECT_TIMEOUT_SECONDS = 10
+SSE_READ_TIMEOUT_SECONDS = 2
+SSE_MAX_SECONDS = 4
+SSE_MAX_BYTES = 256 * 1024
 
 BRIDGE_JS = r"""
 window.__hvMemory = {};
@@ -54,7 +60,41 @@ def api_bridge(url: str, method: str, headers: dict, body: str | None) -> dict:
     forwarded_headers = {
         str(k): str(v) for k, v in dict(headers).items() if str(k).lower() not in {"host", "content-length", "accept-encoding"}
     }
-    response = requests.request(method, target, headers=forwarded_headers, data=body, timeout=180)
+    if path == SSE_PATH:
+        # The application intentionally keeps this response open.  A browser-capture
+        # bridge cannot do that: Playwright awaits the exposed function before it can
+        # construct the Response object.  Read only the first complete SSE frame (or
+        # a small bounded prefix) from the real endpoint, then close the upstream
+        # connection.  This preserves the live status, headers, and bytes emitted by
+        # the API without inventing events or waiting on an infinite response.
+        response = requests.request(
+            method,
+            target,
+            headers=forwarded_headers,
+            data=body,
+            stream=True,
+            timeout=(SSE_CONNECT_TIMEOUT_SECONDS, SSE_READ_TIMEOUT_SECONDS),
+        )
+        chunks = bytearray()
+        deadline = time.monotonic() + SSE_MAX_SECONDS
+        try:
+            for chunk in response.iter_content(chunk_size=4096):
+                if chunk:
+                    chunks.extend(chunk)
+                if len(chunks) >= SSE_MAX_BYTES or b"\n\n" in chunks or b"\r\n\r\n" in chunks:
+                    break
+                if time.monotonic() >= deadline:
+                    break
+        except requests.exceptions.RequestException:
+            # A quiet stream can hit the bounded read timeout.  Return any bytes
+            # already received; the page's normal reconnect path remains truthful.
+            pass
+        finally:
+            response.close()
+        content = bytes(chunks[:SSE_MAX_BYTES])
+    else:
+        response = requests.request(method, target, headers=forwarded_headers, data=body, timeout=180)
+        content = response.content
     clean_headers = {
         k: v
         for k, v in response.headers.items()
@@ -63,5 +103,5 @@ def api_bridge(url: str, method: str, headers: dict, body: str | None) -> dict:
     return {
         "status": response.status_code,
         "headers": clean_headers,
-        "body_b64": base64.b64encode(response.content).decode("ascii"),
+        "body_b64": base64.b64encode(content).decode("ascii"),
     }
