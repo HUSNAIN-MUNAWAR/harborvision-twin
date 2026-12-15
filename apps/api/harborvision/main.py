@@ -28,7 +28,7 @@ from .algorithms import (
     validate_container_number,
 )
 from .config import ROOT, settings
-from .database import Base, SessionLocal, engine, get_db
+from .database import SessionLocal, get_db
 from .domain_services import (
     assess_reefer,
     can_transition_work_order,
@@ -57,7 +57,6 @@ from .models import (
     RefreshToken,
     SafetyEvent,
     SimulationRun,
-    Terminal,
     TruckVisit,
     User,
     VesselCall,
@@ -82,7 +81,6 @@ from .security import (
     require_roles,
     verify_password,
 )
-from .seed import seed_database
 from .simulation import SCENARIOS, run_scenario
 from .twin_service import build_live_state, playback_window, serialize_event
 from .vision import generate_container_image, generate_sample_video, process_ocr, process_video
@@ -104,12 +102,11 @@ EXPENSIVE_LIMITS: dict[str, tuple[int, int]] = {
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        has_terminal = db.scalar(select(func.count()).select_from(Terminal)) or 0
-    if not has_terminal:
-        logger.info("empty database detected; seeding deterministic demonstration data")
-        seed_database(reset=True)
+    # Schema changes and deterministic demo data are explicit release steps:
+    # `alembic upgrade head` followed by `python -m harborvision.seed`. Doing
+    # DDL and a destructive reset during every API startup made a fresh SQLite
+    # launch needlessly rebuild the complete schema twice and blocked health
+    # checks on slow filesystems.
     yield
 
 
